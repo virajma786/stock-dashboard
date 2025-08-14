@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>Stock Market Dashboard</title>
+    <style>
+        body { display: flex; font-family: Arial, sans-serif; }
+        #companyList {
+            width: 200px; height: 100vh; overflow-y: scroll;
+            border-right: 1px solid #ccc; padding: 10px;
+        }
+        #chartContainer { flex: 1; padding: 20px; }
+        li { cursor: pointer; padding: 5px; }
+        li:hover { background-color: #eee; }
+    </style>
+</head>
+<body>
+    <div id="companyList">
+        <ul id="companies"></ul>
+    </div>
+    <div id="chartContainer">
+        <canvas id="stockChart"></canvas>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script>
+        const companyList = document.getElementById("companies");
+        let chart;
+
+        // Load company list
+        fetch("/companies")
+            .then(res => res.json())
+            .then(data => {
+                data.forEach(company => {
+                    const li = document.createElement("li");
+                    li.textContent = company.name;
+                    li.onclick = () => loadStockData(company.symbol);
+                    companyList.appendChild(li);
+                });
+            });
+
+        function loadStockData(symbol) {
+            fetch(`/stock/${symbol}`)
+                .then(res => res.json())
+                .then(data => {
+                    const labels = data.map(d => d.date);
+                    const prices = data.map(d => d.price);
+
+                    if (chart) chart.destroy();
+
+                    chart = new Chart(document.getElementById("stockChart"), {
+                        type: "line",
+                        data: {
+                            labels: labels,
+                            datasets: [{
+                                label: `${symbol} Price`,
+                                data: prices,
+                                borderColor: "blue",
+                                fill: false
+                            }]
+                        }
+                    });
+                });
+        }
+    </script>
+</body>
+</html>
